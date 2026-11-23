@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>認証コード表示</title>
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 24px 16px; background: #f7f7f7; color: #222; }
+  .box { max-width: 560px; margin: 0 auto; background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 24px 20px; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  p { font-size: 15px; line-height: 1.7; }
+  .code { font-family: monospace; font-size: 15px; word-break: break-all; background: #f0f4f8; border: 1px solid #c9d6e3; border-radius: 8px; padding: 14px; margin: 12px 0; user-select: all; }
+  .state { font-size: 12px; color: #555; }
+  button { display: block; width: 100%; font-size: 17px; padding: 14px; margin: 10px 0; border: 0; border-radius: 8px; background: #1a73e8; color: #fff; }
+  button.sub { background: #5f6368; font-size: 14px; padding: 11px; }
+  .err { color: #b3261e; font-weight: bold; }
+  .note { font-size: 13px; color: #666; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1 id="title">認証コード</h1>
+  <div id="content"><p>読み込み中…</p></div>
+</div>
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var code = params.get('code');
+  var state = params.get('state');
+  var error = params.get('error');
+  var content = document.getElementById('content');
+  var title = document.getElementById('title');
+
+  function copyText(text, btn) {
+    function done() { btn.textContent = 'コピーしました'; setTimeout(function () { btn.textContent = btn.dataset.label; }, 2000); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = '長押しでコピーしてください'; }
+      document.body.removeChild(ta);
+    }
+  }
+
+  function makeButton(label, text) {
+    var b = document.createElement('button');
+    b.textContent = label; b.dataset.label = label;
+    b.addEventListener('click', function () { copyText(text, b); });
+    return b;
+  }
+
+  if (error) {
+    title.textContent = '認証エラー';
+    var desc = params.get('error_description') || '';
+    content.innerHTML = '';
+    var p = document.createElement('p');
+    p.className = 'err';
+    p.textContent = 'エラー: ' + error + (desc ? '（' + desc + '）' : '');
+    content.appendChild(p);
+    var p2 = document.createElement('p');
+    p2.textContent = 'この画面の内容を Muse のチャットで伝えてください。';
+    content.appendChild(p2);
+    return;
+  }
+
+  if (!code) {
+    title.textContent = '認証の戻り先ページ';
+    content.innerHTML = '';
+    var p3 = document.createElement('p');
+    p3.textContent = 'このページは Google 認証の戻り先です。コードが表示されていない場合は、Muse から送られた認証リンクを開き直してください。';
+    content.appendChild(p3);
+    return;
+  }
+
+  content.innerHTML = '';
+  var lead = document.createElement('p');
+  lead.textContent = '認証が完了しました。下のコードをコピーして、Muse のチャットに貼ってください（コードの有効期限は約10分です）。';
+  content.appendChild(lead);
+
+  var codeBox = document.createElement('div');
+  codeBox.className = 'code';
+  codeBox.textContent = code;
+  content.appendChild(codeBox);
+  content.appendChild(makeButton('コードをコピー', code));
+
+  if (state) {
+    var st = document.createElement('div');
+    st.className = 'code state';
+    st.textContent = 'state: ' + state;
+    content.appendChild(st);
+  }
+
+  var urlBtn = makeButton('このページのURL全体をコピー（予備）', window.location.href);
+  urlBtn.className = 'sub';
+  content.appendChild(urlBtn);
+
+  var note = document.createElement('p');
+  note.className = 'note';
+  note.textContent = 'このページはコードを表示するだけです。どこかへ送信したり保存したりはしません。';
+  content.appendChild(note);
+})();
+</script>
+</body>
+</html>
